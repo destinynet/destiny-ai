@@ -140,6 +140,21 @@ fun <T : Any> FormatSpec<T>.narrowEnumKeys(property: String, keys: Iterable<Enum
 }
 
 /**
+ * 同一個型別、換一份 schema：[transform] 拿到目前的 schema（[JsonSchemaSpec.schema]），回傳要送給模型的那一份；
+ * 名稱、描述、serializer 與已掛上的 [FormatSpec.validator] 都不變。
+ *
+ * 給「schema 要依這一次的輸入收窄」的呼叫端用 —— 某個欄位只能填這一次列出來的那幾個值、某幾種分支這一次不開放。
+ * 收窄的只是送給模型的約束，解碼端不受影響：回覆的內容要另外用 [validated] 檢查。
+ *
+ * ```kotlin
+ * base.mapSchema { it.withPropertyEnums(mapOf("id" to ids)) }
+ *   .validated { r -> r.picks.filterNot { it.id in ids }.takeIf { it.isNotEmpty() }?.let { "unknown ids $it" } }
+ * ```
+ */
+fun <T : Any> FormatSpec<T>.mapSchema(transform: (JsonObject) -> JsonObject): FormatSpec<T> =
+  FormatSpec.Companion.Impl(serializer, jsonSchema.copy(schema = transform(jsonSchema.schema)), kClass, validator)
+
+/**
  * 掛上內容層的驗證（見 [FormatSpec.validator]）。已有驗證時兩者串接：先跑舊的，通過再跑 [check]。
  *
  * ```kotlin
