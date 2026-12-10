@@ -24,6 +24,7 @@ class ResilientChatServiceTest {
     override val provider: Provider,
     val handler: (model: String, chatOptions: ChatOptions) -> Reply<String>?
   ) : IChatCompletion {
+    var seenDepth: Int? = null
 
     override suspend fun chatComplete(
       model: String, messages: List<Msg>, user: String?, funCalls: Set<IFunctionDeclaration>,
@@ -35,7 +36,10 @@ class ResilientChatServiceTest {
       model: String, messages: List<Msg>, formatSpec: FormatSpec<T>, json: Json, locale: Locale,
       chatOptions: ChatOptions, postProcessors: List<IPostProcessor>, user: String?,
       funCalls: Set<IFunctionDeclaration>, timeout: Duration, maxFunctionCallDepth: Int
-    ): Reply<T>? = handler(model, chatOptions) as Reply<T>?
+    ): Reply<T>? {
+      seenDepth = maxFunctionCallDepth
+      return handler(model, chatOptions) as Reply<T>?
+    }
   }
 
   private fun config(vararg pms: ProviderModel, maxTotalAttempts: Int = 2) =
@@ -45,6 +49,19 @@ class ResilientChatServiceTest {
       delayBetweenModelLoops = 1.seconds,
       maxTotalAttempts = maxTotalAttempts,
     )
+
+  @Test
+  fun `function-call depth defaults to the framework default and can be tightened via the factory`() = runTest {
+    val pm = ProviderModel(Provider.OPENAI, "gpt-x")
+    val fake = FakeChat(Provider.OPENAI) { model, _ -> Reply.Normal("ok", null, Provider.OPENAI, model) }
+    val factory = ChatOrchestratorFactory()
+
+    factory.resilient(config(pm)).chatComplete(stringSpec, listOf(Msg(Role.USER, "hi")), emptyList()) { fake }
+    assertEquals(IChatCompletion.DEFAULT_MAX_FUNCTION_CALL_DEPTH, fake.seenDepth)
+
+    factory.resilient(config(pm), maxFunctionCallDepth = 4).chatComplete(stringSpec, listOf(Msg(Role.USER, "hi")), emptyList()) { fake }
+    assertEquals(4, fake.seenDepth)
+  }
 
   @Test
   fun `delegates to typedChatComplete and returns Normal`() = runTest {

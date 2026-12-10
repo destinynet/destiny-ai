@@ -69,6 +69,12 @@ interface IChatOrchestrator {
 interface IChatOrchestratorFactory {
   fun hedged(config: HedgeConfig): IChatOrchestrator
   fun resilient(config: ResilientConfig): IChatOrchestrator
+
+  /**
+   * 同 [resilient]，另外限制一次請求內 tool 往返的深度（對話式的呼叫端用來收緊 agentic loop）。
+   * 預設實作忽略 [maxFunctionCallDepth]，讓既有的實作不必修改。
+   */
+  fun resilient(config: ResilientConfig, maxFunctionCallDepth: Int): IChatOrchestrator = resilient(config)
 }
 
 interface IChatConfig {

@@ -13,6 +13,10 @@ class ChatOrchestratorFactory : IChatOrchestratorFactory, IImageOrchestratorFact
     return ResilientChatService(config)
   }
 
+  override fun resilient(config: ResilientConfig, maxFunctionCallDepth: Int): IChatOrchestrator {
+    return ResilientChatService(config, maxFunctionCallDepth)
+  }
+
   override fun hedgedImage(config: HedgeConfig): IImageOrchestrator {
     return HedgeImageService(config)
   }

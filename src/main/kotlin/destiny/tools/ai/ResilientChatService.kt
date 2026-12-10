@@ -25,8 +25,10 @@ import java.util.*
  *
  * @property config 控制重試行為（例如，總嘗試次數、循環間延遲）的配置。
  */
-class ResilientChatService(
-  private val config: ResilientConfig
+class ResilientChatService @JvmOverloads constructor(
+  private val config: ResilientConfig,
+  /** 一次請求內 tool 往返的深度上限；超過時該次嘗試以 [Reply.Error.FunctionCallLoopExceeded] 失敗 */
+  private val maxFunctionCallDepth: Int = IChatCompletion.DEFAULT_MAX_FUNCTION_CALL_DEPTH,
 ) : IChatOrchestrator {
 
   /** 解碼用的 Json 全專案只有一份，見 [LlmJson] */
@@ -67,7 +69,7 @@ class ResilientChatService(
       // 傳副本：impl 若保留參照，之後接上的修正訊息不會回頭改到這一次送出的內容
       val reply = impl.typedChatComplete(
         providerModel.model, conversation.toList(), formatSpec as FormatSpec<T>, json, locale,
-        currentChatOptions, postProcessors, config.user, funCalls, config.modelTimeout
+        currentChatOptions, postProcessors, config.user, funCalls, config.modelTimeout, maxFunctionCallDepth
       )
       if (config.repairInvalidOutput && reply is Reply.Error.DeserializationFailure && reply.originalContent.isNotBlank()) {
         // 原回覆空白就不接（Anthropic 不收空的 assistant 訊息），下一次照原訊息重送
