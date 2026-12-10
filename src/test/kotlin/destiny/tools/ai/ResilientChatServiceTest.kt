@@ -51,7 +51,7 @@ class ResilientChatServiceTest {
     )
 
   @Test
-  fun `function-call depth defaults to the framework default and can be tightened via the factory`() = runTest {
+  fun `function-call depth defaults to the framework default and can be tightened via ResilientConfig`() = runTest {
     val pm = ProviderModel(Provider.OPENAI, "gpt-x")
     val fake = FakeChat(Provider.OPENAI) { model, _ -> Reply.Normal("ok", null, Provider.OPENAI, model) }
     val factory = ChatOrchestratorFactory()
@@ -59,7 +59,7 @@ class ResilientChatServiceTest {
     factory.resilient(config(pm)).chatComplete(stringSpec, listOf(Msg(Role.USER, "hi")), emptyList()) { fake }
     assertEquals(IChatCompletion.DEFAULT_MAX_FUNCTION_CALL_DEPTH, fake.seenDepth)
 
-    factory.resilient(config(pm), maxFunctionCallDepth = 4).chatComplete(stringSpec, listOf(Msg(Role.USER, "hi")), emptyList()) { fake }
+    factory.resilient(config(pm).copy(maxFunctionCallDepth = 4)).chatComplete(stringSpec, listOf(Msg(Role.USER, "hi")), emptyList()) { fake }
     assertEquals(4, fake.seenDepth)
   }
 

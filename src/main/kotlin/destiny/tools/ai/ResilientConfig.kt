@@ -16,6 +16,8 @@ import kotlin.time.Duration.Companion.seconds
  * @param repairInvalidOutput    （只有 chat）回覆驗證不過（[Reply.Error.DeserializationFailure]）時，把那份回覆與錯誤訊息
  *                               （[ResilientChatService.repairPrompt]）接進對話，下一次嘗試請 model 照著改，而不是原樣重送。
  *                               預設關：既有呼叫端行為不變。
+ * @param maxFunctionCallDepth   （只有 chat）一次請求內 tool 往返的深度上限；超過時該次嘗試以
+ *                               [Reply.Error.FunctionCallLoopExceeded] 失敗。對話式的呼叫端用來收緊 agentic loop。
  */
 data class ResilientConfig(
   val providerModels: Set<ProviderModel>,
@@ -24,4 +26,5 @@ data class ResilientConfig(
   val maxTotalAttempts: Int = 3,
   override val user: String? = null,
   val repairInvalidOutput: Boolean = false,
+  val maxFunctionCallDepth: Int = IChatCompletion.DEFAULT_MAX_FUNCTION_CALL_DEPTH,
 ) : IChatConfig
