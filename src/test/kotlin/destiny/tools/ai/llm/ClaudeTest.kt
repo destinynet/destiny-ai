@@ -191,7 +191,7 @@ class ClaudeTest {
         messages = listOf(
           Claude.ClaudeMessage.TextContent("user", "今天運勢如何？"),
         ),
-        model = "claude-sonnet-4-5",
+        model = "claude-sonnet-5-5",
         maxTokens = 1024,
         system = listOf(
           Claude.SystemTextBlock(
@@ -217,7 +217,7 @@ class ClaudeTest {
     fun `system 為 null 時 不出現在 payload`() {
       val chatModel = Claude.ChatModel(
         messages = listOf(Claude.ClaudeMessage.TextContent("user", "hi")),
-        model = "claude-sonnet-4-5",
+        model = "claude-sonnet-5-5",
         system = null,
       )
 
@@ -254,7 +254,7 @@ class ClaudeTest {
           "id": "msg_test",
           "type": "message",
           "role": "assistant",
-          "model": "claude-sonnet-4-5",
+          "model": "claude-sonnet-5-5",
           "content": [{"type": "text", "text": "ok"}],
           "stop_reason": "end_turn",
           "stop_sequence": null,
