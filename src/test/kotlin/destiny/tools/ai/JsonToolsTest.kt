@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlin.reflect.typeOf
 import mu.KotlinLogging
 import kotlinx.serialization.SerialName
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -489,6 +490,34 @@ class JsonToolsTest {
       val fprops = items["properties"]!!.jsonObject
       assertTrue(fprops.containsKey("id"))
       assertTrue(fprops.containsKey("name"))
+    }
+
+    /** 值又是 Map 時，曾經反射出 `kotlin.collections.Map` 的 JVM 屬性（entries／keys／size／values），模型照著回就解不開 */
+    @Test
+    fun `map of maps describes the inner map, not kotlin Map's JVM API`() {
+      data class MapMap(val m: Map<String, Map<String, Int>>)
+      val m = MapMap::class.toJsonSchema("MapMap", null).schema["properties"]!!.jsonObject["m"]!!.jsonObject
+      val expected = Json.parseToJsonElement(
+        """{"type":"object","additionalProperties":{"type":"object","additionalProperties":{"type":"integer"}}}"""
+      )
+      assertEquals(expected, m)
+    }
+
+    @Test
+    fun `map of enum-keyed maps requires every inner enum key`() {
+      data class MapEnumMap(val m: Map<String, Map<MyEnum, Int>?>)
+      val inner = MapEnumMap::class.toJsonSchema("MapEnumMap", null)
+        .schema["properties"]!!.jsonObject["m"]!!.jsonObject["additionalProperties"]!!.jsonObject
+      assertEquals(setOf("A", "B"), inner["properties"]!!.jsonObject.keys)
+      assertEquals(listOf("A", "B"), inner["required"]!!.jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun `list of maps describes the map, not kotlin Map's JVM API`() {
+      data class ListMap(val l: List<Map<String, Int>>)
+      val l = ListMap::class.toJsonSchema("ListMap", null).schema["properties"]!!.jsonObject["l"]!!.jsonObject
+      val expected = Json.parseToJsonElement("""{"type":"object","additionalProperties":{"type":"integer"}}""")
+      assertEquals(expected, l["items"])
     }
   }
 

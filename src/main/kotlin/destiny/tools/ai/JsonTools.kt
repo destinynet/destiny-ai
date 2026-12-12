@@ -476,6 +476,10 @@ private fun JsonObjectBuilder.addValueTypeSchema(nullableValueType: KType?, visi
       valueType.isSubtypeOf(typeOf<Collection<*>>()) || valueType.isSubtypeOf(typeOf<Array<*>>()) ->
         handleCollectionType(valueType, visited)
 
+      // 值又是 Map：要在 object 分支之前攔下，否則反射出的是 `kotlin.collections.Map` 的 JVM API（entries／keys／size／values）
+      valueType.isSubtypeOf(typeOf<Map<*, *>>())                                            ->
+        handleMapType(valueType, visited)
+
       valueType.toJsonSchemaType() == "object" && valueClassifier is KClass<*>              ->
         handleObjectType(valueClassifier, visited)
 
@@ -508,7 +512,10 @@ private fun JsonObjectBuilder.handleArrayOfElement(rawElementType: KType?, visit
   if (elementType != null) {
     val elementClassifier = elementType.classifier
     putJsonObject("items") {
-      if (elementType.toJsonSchemaType() == "object" && elementClassifier is KClass<*>) {
+      // 元素是 Map：理由同 [addValueTypeSchema]
+      if (elementType.isSubtypeOf(typeOf<Map<*, *>>())) {
+        handleMapType(elementType, visited)
+      } else if (elementType.toJsonSchemaType() == "object" && elementClassifier is KClass<*>) {
         // 循環參照：不展開、也不發 $ref —— 整份 schema 從不產出 definitions 區，
         // `#/definitions/X` 是指向不存在位置的懸空指標（LLM 多半容忍，嚴格驗證器不會）。
         // 改發一個帶說明的裸 object，讓模型知道「結構同外層的同名物件」。
