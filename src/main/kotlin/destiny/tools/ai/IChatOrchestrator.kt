@@ -4,6 +4,7 @@
 package destiny.tools.ai
 
 import destiny.tools.ai.model.FormatSpec
+import destiny.tools.ai.model.LlmRequest
 import java.util.*
 import kotlin.time.Duration
 
@@ -41,6 +42,17 @@ interface IChatOrchestrator {
     return chatCompleteOrExplain(formatSpec, listOf(Msg(Role.USER, message)), postProcessors, locale, funCalls, chatOptionsTemplate, providerImpl)
   }
 
+  /** 送出一份 [LlmRequest]：prompt 與 schema 一起給，不會各拿各的 */
+  suspend fun <T : Any> chatCompleteOrExplain(
+    request: LlmRequest<out T>,
+    postProcessors: List<IPostProcessor>,
+    locale: Locale = Locale.getDefault(),
+    funCalls: Set<IFunctionDeclaration> = emptySet(),
+    chatOptionsTemplate: ChatOptions = ChatOptions(),
+    providerImpl: (Provider) -> IChatCompletion
+  ): Orchestration<out T> {
+    return chatCompleteOrExplain(request.formatSpec, request.prompt, postProcessors, locale, funCalls, chatOptionsTemplate, providerImpl)
+  }
 
   suspend fun <T: Any> chatComplete(
     formatSpec: FormatSpec<out T>,
@@ -64,6 +76,17 @@ interface IChatOrchestrator {
     return chatComplete(formatSpec, listOf(Msg(Role.USER, message)), postProcessors, locale, funCalls, chatOptionsTemplate, providerImpl)
   }
 
+  /** 送出一份 [LlmRequest]：prompt 與 schema 一起給，不會各拿各的 */
+  suspend fun <T : Any> chatComplete(
+    request: LlmRequest<out T>,
+    postProcessors: List<IPostProcessor>,
+    locale: Locale = Locale.getDefault(),
+    funCalls: Set<IFunctionDeclaration> = emptySet(),
+    chatOptionsTemplate: ChatOptions = ChatOptions(),
+    providerImpl: (Provider) -> IChatCompletion
+  ): Reply.Normal<out T>? {
+    return chatComplete(request.formatSpec, request.prompt, postProcessors, locale, funCalls, chatOptionsTemplate, providerImpl)
+  }
 }
 
 interface IChatOrchestratorFactory {
