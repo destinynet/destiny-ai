@@ -16,6 +16,7 @@ package destiny.tools.ai
  * | [Reply.Error.DeserializationFailure] | schema 或 serializer 的 bug，換誰都一樣 | 回報給人，別再重試 |
  * | [Reply.Error.Retryable]（RateLimited / Busy） | provider 暫時不行 | 稍後再試 |
  * | [Reply.Error.MaxTokensReached] | 輸出太長 | 換 model 或加大 maxTokens |
+ * | [Reply.Error.Refused] | provider 的安全機制拒答 | 別重送同樣的輸入（見 [Exhausted.refused]） |
  *
  * [ResilientOrchestrator.execute] 內部本來就逐一 `when (reply)` 分類，只是分類完就丟掉。
  * [Exhausted.attempts] 把它們留下來，[Exhausted.describe] 給 log 與例外訊息用。
@@ -45,6 +46,9 @@ sealed class Orchestration<out T : Any> {
     /** 每一次都是 [Reply.Error.Retryable] —— provider 暫時不行，稍後再試有機會 */
     val allRetryable: Boolean
       get() = attempts.isNotEmpty() && attempts.all { it.error is Reply.Error.Retryable }
+
+    /** 有 model 拒答這份輸入（[Reply.Error.Refused]）—— 問題在輸入，不是系統故障 */
+    val refused: Boolean get() = attempts.any { it.error is Reply.Error.Refused }
 
     /**
      * 最後一次嘗試出了什麼錯，一行、最多 500 字（存 DB、回報給使用者端用）：驗證不過就是驗證訊息本身，其他給類別與內容。

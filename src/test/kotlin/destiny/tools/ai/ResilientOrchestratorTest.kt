@@ -201,6 +201,18 @@ class ResilientOrchestratorTest {
   }
 
   @Test
+  fun `a refusal is not resent and keeps its usage`() = runTest {
+    var calls = 0
+    val o = ResilientOrchestrator(setOf(pmA), delayBetweenModelLoops = 1.seconds, maxTotalAttempts = 3).executeExplained<String> { pm ->
+      calls++
+      Reply.Error.Refused(pm.provider, pm.model, inputTokens = 7995, outputTokens = 0, cacheReadTokens = 17179)
+    } as Orchestration.Exhausted
+    assertEquals(1, calls)
+    assertTrue(o.refused)
+    assertEquals(TokenUsage(7995, 0, null, 17179), o.attempts.single().usage)
+  }
+
+  @Test
   fun `failed validation is still retried`() = runTest {
     var calls = 0
     ResilientOrchestrator(setOf(pmA), delayBetweenModelLoops = 1.seconds, maxTotalAttempts = 3).executeExplained<String> { pm ->

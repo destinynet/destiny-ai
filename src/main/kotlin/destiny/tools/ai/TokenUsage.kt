@@ -35,7 +35,7 @@ data class TokenUsage(
 }
 
 /**
- * 這次回覆 provider 回報的用量：成功的回覆與**驗證不過**的回覆都有（後者照樣計費）；其他錯誤沒有 token 計數，回 null。
+ * 這次回覆 provider 回報的用量：成功的回覆、**驗證不過**的回覆、被拒答的都有（後兩者的輸入照樣送出去了）；其他錯誤沒有 token 計數，回 null。
  * 四個維度都沒有值時也回 null（provider 根本沒報）。
  */
 val Reply<*>.tokenUsage: TokenUsage?
@@ -43,6 +43,7 @@ val Reply<*>.tokenUsage: TokenUsage?
     val u = when (this) {
       is Reply.Normal                       -> TokenUsage(inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens)
       is Reply.Error.DeserializationFailure -> TokenUsage(inputTokens, outputTokens)
+      is Reply.Error.Refused                -> TokenUsage(inputTokens, outputTokens, cacheCreationTokens, cacheReadTokens)
       else                                  -> return null
     }
     return u.takeUnless { it.inputTokens == null && it.outputTokens == null && it.cacheCreationTokens == null && it.cacheReadTokens == null }

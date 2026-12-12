@@ -83,6 +83,19 @@ sealed class Reply<out T> {
     ) : Terminal()
 
     /**
+     * provider 的安全機制拒答（Claude `stop_reason = "refusal"`）：請求成功、但沒有可用的內容。
+     * 同樣的輸入重送同一個 model 也一樣；輸入照樣送出去了，所以帶著用量，caller 要算進成本與額度。
+     */
+    data class Refused(
+      override val provider: Provider,
+      val model: String,
+      val inputTokens: Int? = null,
+      val outputTokens: Int? = null,
+      val cacheCreationTokens: Int? = null,
+      val cacheReadTokens: Int? = null,
+    ) : Terminal()
+
+    /**
      * Function-call loop 沒在 [maxDepth] 內收斂。
      * 通常是 model 卡在重複呼叫同一個 function、或 function 回的結果讓 model 無法決斷。
      */
