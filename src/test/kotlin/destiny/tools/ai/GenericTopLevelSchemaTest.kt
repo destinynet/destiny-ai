@@ -17,9 +17,7 @@ import kotlin.test.assertTrue
  *
  * 2026-09-08 之前 `FormatSpec.of` 走的是 `T::class.toJsonSchema(...)`，型別參數在
  * `KClass` 那一步就掉了，於是頂層泛型的 schema 從「沒幫上忙」變成「主動誤導」。
- * 三種都有活的呼叫端：`Map<LifePath,String>`（DailyHoroscopeDigester）、
- * `ListContainer<EventInspection>`（MergedUserEventsPlan）、`ListContainer<String>`
- * （RandomStringDigester）。
+ * 三種形狀：enum 為 key 的 `Map`、`ListContainer<資料類別>`、`ListContainer<String>`。
  */
 class GenericTopLevelSchemaTest {
 
