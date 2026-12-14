@@ -213,6 +213,17 @@ class ResilientOrchestratorTest {
   }
 
   @Test
+  fun `a model that is gone is not resent`() = runTest {
+    var calls = 0
+    val o = ResilientOrchestrator(setOf(pmA), delayBetweenModelLoops = 1.seconds, maxTotalAttempts = 3).executeExplained<String> { pm ->
+      calls++
+      Reply.Error.ModelNotFound(pm.provider, pm.model, "gone")
+    } as Orchestration.Exhausted
+    assertEquals(1, calls)
+    assertTrue("ModelNotFound (gone)" in o.describe(), o.describe())
+  }
+
+  @Test
   fun `failed validation is still retried`() = runTest {
     var calls = 0
     ResilientOrchestrator(setOf(pmA), delayBetweenModelLoops = 1.seconds, maxTotalAttempts = 3).executeExplained<String> { pm ->

@@ -96,6 +96,16 @@ sealed class Reply<out T> {
     ) : Terminal()
 
     /**
+     * provider 不（再）提供這個 model：已下架、改名、或這個帳號用不到。重送沒有用，要換 model。
+     * 與 [Unknown] 分開，是讓呼叫端能據此把 model 從自己的名單拿掉。
+     */
+    data class ModelNotFound(
+      override val provider: Provider,
+      val model: String,
+      val message: String = "",
+    ) : Terminal()
+
+    /**
      * Function-call loop 沒在 [maxDepth] 內收斂。
      * 通常是 model 卡在重複呼叫同一個 function、或 function 回的結果讓 model 無法決斷。
      */

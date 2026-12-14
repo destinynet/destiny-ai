@@ -47,7 +47,7 @@ class ResilientOrchestrator(
 
     // 跨 loop 共享的狀態：API key 無效的 provider 整個 execute 都不再嘗試
     val disabledProviders = mutableSetOf<Provider>()
-    // 同樣的輸入重送也一樣會錯的 model（輸出超過上限、輸入太長、function call 繞圈、拒答）：這次編排不再試它，其他 model 照常
+    // 同樣的輸入重送也一樣會錯的 model（輸出超過上限、輸入太長、function call 繞圈、拒答、model 已下架）：這次編排不再試它，其他 model 照常
     val disabledModels = mutableSetOf<ProviderModel>()
     val attempts = mutableListOf<Orchestration.Attempt>()
     var attemptsLeft = maxTotalAttempts
@@ -158,6 +158,7 @@ class ResilientOrchestrator(
 
     /** 同樣的輸入送給同一個 model 一定得到同樣的錯：不必再對它重送（換一個 model 可能可以） */
     internal val Reply.Error.sameOnResend: Boolean
-      get() = this is Reply.Error.MaxTokensReached || this is Reply.Error.TooLong || this is Reply.Error.FunctionCallLoopExceeded || this is Reply.Error.Refused
+      get() = this is Reply.Error.MaxTokensReached || this is Reply.Error.TooLong || this is Reply.Error.FunctionCallLoopExceeded || this is Reply.Error.Refused ||
+        this is Reply.Error.ModelNotFound
   }
 }

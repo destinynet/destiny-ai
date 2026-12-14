@@ -84,6 +84,7 @@ sealed class Orchestration<out T : Any> {
       is Reply.Error.DeserializationFailure -> " (${errorMessage.take(160)})"
       is Reply.Error.TooLong                -> " (${message.take(160)})"
       is Reply.Error.Unknown                -> " (${message.take(160)})"
+      is Reply.Error.ModelNotFound          -> " (${message.take(160)})"
       is Reply.Error.RateLimited            -> retryAfter?.let { " (retryAfter=$it)" } ?: ""
       else                                  -> ""
     }
