@@ -49,6 +49,46 @@ class ModelCostServiceTest {
     assertEquals(0.0261, actual, 1e-12)
   }
 
+  // ─── provider 回報的金額 ───
+
+  @Test
+  fun `cost — reported cost wins over the price table`() {
+    // 價目表算出 0.0105，provider 回報 0.02 → 以回報為準（差距大，另外會 warn）
+    assertEquals(0.02, service.cost(Provider.CLAUDE, "c1", TokenUsage(1000, 500, reportedCostUsd = 0.02))!!, 1e-12)
+    assertEquals(0.0105, service.computedCost(Provider.CLAUDE, "c1", TokenUsage(1000, 500, reportedCostUsd = 0.02))!!, 1e-12)
+  }
+
+  @Test
+  fun `cost — reported cost works even when the model is not in the catalog`() {
+    assertEquals(0.003, service.cost(Provider.XAI, "grok-x", TokenUsage(10, 10, reportedCostUsd = 0.003))!!, 1e-12)
+  }
+
+  @Test
+  fun `cost — a reported zero (free model) stays zero`() {
+    assertEquals(0.0, service.cost(Provider.CLAUDE, "c1", TokenUsage(1000, 500, reportedCostUsd = 0.0))!!, 1e-12)
+  }
+
+  @Test
+  fun `drifted — ignores tiny and proportionally small differences`() {
+    assertEquals(false, ModelCostService.drifted(0.0210, 0.0200))   // 4.8%
+    assertEquals(true, ModelCostService.drifted(0.0210, 0.0105))    // 一半
+    assertEquals(false, ModelCostService.drifted(0.00005, 0.00001)) // 差不到 0.0001 美元
+  }
+
+  @Test
+  fun `usage — attempts with a reported cost are priced even without a catalog entry`() {
+    val grok = ProviderModel(Provider.XAI, "grok-x")
+    val o = Orchestration.Exhausted(
+      listOf(
+        Orchestration.Attempt(grok, usage = TokenUsage(100, 100, reportedCostUsd = 0.004)),
+        Orchestration.Attempt(o1, usage = TokenUsage(1000, 1000)), // 0.01，價目表
+      )
+    )
+    val u = service.usage(o)
+    assertEquals(0.014, u.costUsd!!, 1e-12)
+    assertEquals(0, u.unpricedAttempts)
+  }
+
   // ─── 一次編排的總帳 ───
 
   private val c1 = ProviderModel(Provider.CLAUDE, "c1")

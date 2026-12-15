@@ -1,5 +1,6 @@
 package destiny.tools.ai
 
+import mu.KotlinLogging
 import jakarta.inject.Named
 
 /**
@@ -19,10 +20,23 @@ class ModelCostService(private val catalog: IModelCatalog) {
     cost(reply.provider, reply.model, reply.tokenUsage ?: TokenUsage.ZERO)
 
   /**
-   * 任何一次呼叫的成本：成功的、**驗證不過**的（照樣計費）都用這個算。查無計價回 null；缺的維度當 0。
+   * 任何一次呼叫的成本：成功的、**驗證不過**的（照樣計費）都用這個算。缺的維度當 0。
    * 用量來自 [Orchestration.Attempt.usage] 或 [tokenUsage]。
+   *
+   * provider 有回報金額（[TokenUsage.reportedCostUsd]）就以它為準；否則用價目表換算，查無計價回 null。
+   * 兩者都有時順便比對：差距大就 warn —— 這比 models.dev 的漂移比對更直接，比的是實際收費。
    */
   fun cost(provider: Provider, model: String, usage: TokenUsage): Double? {
+    val computed = computedCost(provider, model, usage)
+    val reported = usage.reportedCostUsd ?: return computed
+    if (computed != null && drifted(reported, computed)) {
+      logger.warn { "計價漂移 $provider/$model：provider 回報 $${"%.6f".format(reported)}，價目表算出 $${"%.6f".format(computed)}（$usage）" }
+    }
+    return reported
+  }
+
+  /** 只用價目表換算（不看 provider 回報）；查無計價回 null */
+  fun computedCost(provider: Provider, model: String, usage: TokenUsage): Double? {
     val pricing = catalog.getModel(provider, model)?.pricing ?: return null
     return pricing.cost(
       input = usage.inputTokens ?: 0,
@@ -58,6 +72,19 @@ class ModelCostService(private val catalog: IModelCatalog) {
    */
   fun imagePricing(provider: Provider, model: String): ImagePricing? =
     catalog.getModel(provider, model)?.pricing?.image
+
+  companion object {
+    private val logger = KotlinLogging.logger { }
+
+    /** 相差超過 [DRIFT_RATIO] 且超過 [DRIFT_MIN_USD] 才算漂移（極小額的捨入差不報） */
+    private const val DRIFT_RATIO = 0.10
+    private const val DRIFT_MIN_USD = 0.0001
+
+    internal fun drifted(reported: Double, computed: Double): Boolean {
+      val diff = kotlin.math.abs(reported - computed)
+      return diff > DRIFT_MIN_USD && diff > DRIFT_RATIO * maxOf(reported, computed)
+    }
+  }
 }
 
 /**
@@ -65,8 +92,8 @@ class ModelCostService(private val catalog: IModelCatalog) {
  *
  * @param attempts 送出的呼叫數（含用量不明的）
  * @param tokens 有回報用量的那幾次相加；一次都沒有就是 null
- * @param costUsd 有用量、也查得到價的那幾次相加；一次都沒有就是 null
- * @param unpricedAttempts 送出了、但用量或價格不明的次數（例外、逾時、被取消、catalog 沒登記）—— 這幾次可能已計費，金額未知
+ * @param costUsd 有金額的那幾次相加（provider 回報的優先，否則用量 × 價目表）；一次都沒有就是 null
+ * @param unpricedAttempts 送出了、但金額不明（provider 沒回報，用量或價格也不明）的次數（例外、逾時、被取消、catalog 沒登記）—— 這幾次可能已計費，金額未知
  * @param models 用到的 (provider, model)，依第一次出現的順序、去重
  */
 data class OrchestrationUsage(

@@ -22,7 +22,9 @@ sealed class Reply<out T> {
                        /** Prompt caching metrics（Anthropic 等支援的 provider） */
                        val cacheCreationTokens: Int? = null,
                        /** Prompt caching 命中的 input token 數（計費 10x 便宜） */
-                       val cacheReadTokens: Int? = null) : Reply<T>()
+                       val cacheReadTokens: Int? = null,
+                       /** provider 回報的實際收費（USD），見 [TokenUsage.reportedCostUsd] */
+                       val reportedCostUsd: Double? = null) : Reply<T>()
 
   sealed class Error : Reply<Nothing>() {
 
@@ -52,7 +54,10 @@ sealed class Reply<out T> {
                                       override val provider: Provider,
                                       val model: String,
                                       val inputTokens: Int? = null,
-                                      val outputTokens: Int? = null) : Terminal()
+                                      val outputTokens: Int? = null,
+                                      val cacheCreationTokens: Int? = null,
+                                      val cacheReadTokens: Int? = null,
+                                      val reportedCostUsd: Double? = null) : Terminal()
 
     data class InvalidApiKey(override val provider: Provider) : Terminal()
 
@@ -93,6 +98,7 @@ sealed class Reply<out T> {
       val outputTokens: Int? = null,
       val cacheCreationTokens: Int? = null,
       val cacheReadTokens: Int? = null,
+      val reportedCostUsd: Double? = null,
     ) : Terminal()
 
     /**
@@ -279,6 +285,9 @@ abstract class AbstractChatCompletion : IChatCompletion {
           model = rawReply.model,
           inputTokens = rawReply.inputTokens,
           outputTokens = rawReply.outputTokens,
+          cacheCreationTokens = rawReply.cacheCreationTokens,
+          cacheReadTokens = rawReply.cacheReadTokens,
+          reportedCostUsd = rawReply.reportedCostUsd,
         )
 
         val typedResult: T = if (formatSpec.kClass == String::class) {
@@ -318,6 +327,7 @@ abstract class AbstractChatCompletion : IChatCompletion {
           duration = rawReply.duration,
           cacheCreationTokens = rawReply.cacheCreationTokens,
           cacheReadTokens = rawReply.cacheReadTokens,
+          reportedCostUsd = rawReply.reportedCostUsd,
         )
       }
 

@@ -121,7 +121,13 @@ class Xai {
         val totalTokens: Int,
         @SerialName("prompt_tokens_details")
         val promptTokensDetails: OpenAi.PromptTokensDetails? = null,
-      )
+        /** 這一次請求的實際收費，單位 tick（1 USD = 10^10 ticks）；已含 cache 折扣與 tool 費用 */
+        @SerialName("cost_in_usd_ticks")
+        val costInUsdTicks: Long? = null,
+      ) {
+        val costUsd: Double?
+          get() = costInUsdTicks?.let { it / 10_000_000_000.0 }
+      }
     }
   }
 

@@ -53,4 +53,19 @@ class TokenUsageAccumulatorTest {
     assertNull(acc.outputTokens)   // never provided → still unknown, not 0
     assertEquals(30, acc.inputTokens)
   }
+
+  @Test
+  fun `reported cost sums only when every round reported it`() {
+    val all = TokenUsageAccumulator()
+    all.add(input = 10, cost = 0.001)
+    all.add(input = 20, cost = 0.002)
+    assertEquals(0.003, all.reportedCostUsd!!, 1e-12)
+
+    val partial = TokenUsageAccumulator()
+    partial.add(input = 10, cost = 0.001)
+    partial.add(input = 20)              // 這一輪沒回報 → 總額不明
+    assertNull(partial.reportedCostUsd)
+
+    assertNull(TokenUsageAccumulator().reportedCostUsd)
+  }
 }

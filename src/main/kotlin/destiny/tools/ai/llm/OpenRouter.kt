@@ -47,6 +47,22 @@ class OpenRouter {
         val completionTokens: Int,
         @SerialName("prompt_tokens_details")
         val promptTokensDetails: OpenAi.PromptTokensDetails? = null,
+        /** OpenRouter 這次收的錢（USD）；含同一請求內上游的每一輪。BYOK 時只有 OpenRouter 的手續費 */
+        val cost: Double? = null,
+        @SerialName("is_byok")
+        val isByok: Boolean? = null,
+        @SerialName("cost_details")
+        val costDetails: CostDetails? = null,
+      ) {
+        /** 我們實際付出的總額：非 BYOK 就是 [cost]；BYOK 另加上游直接向我們收的 [CostDetails.upstreamInferenceCost] */
+        val totalCostUsd: Double?
+          get() = if (isByok == true) cost?.let { c -> costDetails?.upstreamInferenceCost?.let { c + it } } else cost
+      }
+
+      @Serializable
+      data class CostDetails(
+        @SerialName("upstream_inference_cost")
+        val upstreamInferenceCost: Double? = null,
       )
     }
 
